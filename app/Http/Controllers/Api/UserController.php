@@ -1,50 +1,41 @@
 <?php
 
 namespace App\Http\Controllers\Api;
-
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
-use App\Models\Api\User;
 
 class UserController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = $request->query('filter', []);
-        $includes = $request->query('include', []);
+        $query = User::query();
 
-        $users = User::query()
-            ->filter($filters)
-            ->include($includes)
-            ->paginate(10);
+        // Filters
+        if ($request->filled('first_name')) {
+            $query->where('first_name', 'LIKE', '%' . $request->first_name . '%');
+        }
 
-        return response()->json($users);
-    }
+        if ($request->filled('email')) {
+            $query->where('email', $request->email);
+        }
 
-    public function store(Request $request)
-    {
-        $user = User::create($request->all());
-        return response()->json($user, 201);
+        // Include relations
+        if ($request->filled('include')) {
+            $query->with(explode(',', $request->include));
+        }
+
+        return response()->json($query->paginate(10));
     }
 
     public function show($id, Request $request)
     {
-        $includes = $request->query('include', []);
-        $user = User::with($includes)->findOrFail($id);
-        return response()->json($user);
-    }
+        $query = User::where('id', $id);
 
-    public function update(Request $request, $id)
-    {
-        $user = User::findOrFail($id);
-        $user->update($request->all());
-        return response()->json($user);
-    }
+        if ($request->filled('include')) {
+            $query->with(explode(',', $request->include));
+        }
 
-    public function destroy($id)
-    {
-        $user = User::findOrFail($id);
-        $user->delete();
-        return response()->json(null, 204);
+        return response()->json($query->firstOrFail());
     }
 }

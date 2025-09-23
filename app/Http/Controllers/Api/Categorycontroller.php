@@ -1,50 +1,35 @@
 <?php
 
 namespace App\Http\Controllers\Api;
-
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use Illuminate\Http\Request;
-use App\Models\Api\Category;
 
 class CategoryController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = $request->query('filter', []);
-        $includes = $request->query('include', []);
+        $query = Category::query();
 
-        $categories = Category::query()
-            ->filter($filters)
-            ->include($includes)
-            ->paginate(10);
+        if ($request->filled('name')) {
+            $query->where('name', 'LIKE', '%' . $request->name . '%');
+        }
 
-        return response()->json($categories);
-    }
+        if ($request->filled('include')) {
+            $query->with(explode(',', $request->include));
+        }
 
-    public function store(Request $request)
-    {
-        $category = Category::create($request->all());
-        return response()->json($category, 201);
+        return response()->json($query->paginate(10));
     }
 
     public function show($id, Request $request)
     {
-        $includes = $request->query('include', []);
-        $category = Category::with($includes)->findOrFail($id);
-        return response()->json($category);
-    }
+        $query = Category::where('id', $id);
 
-    public function update(Request $request, $id)
-    {
-        $category = Category::findOrFail($id);
-        $category->update($request->all());
-        return response()->json($category);
-    }
+        if ($request->filled('include')) {
+            $query->with(explode(',', $request->include));
+        }
 
-    public function destroy($id)
-    {
-        $category = Category::findOrFail($id);
-        $category->delete();
-        return response()->json(null, 204);
+        return response()->json($query->firstOrFail());
     }
 }
